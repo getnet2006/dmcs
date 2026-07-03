@@ -48,28 +48,28 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         return ConsumerCreateUpdateSerializer
 
     def get_permissions(self):
+        base = [DjangoModelPermissions, MustChangePasswordBeforeAccess]
         if self.action in ["update", "partial_update"]:
-            self.permission_classes = [
-                IsOwner | IsAdminRole,
-                DjangoModelPermissions,
-                MustChangePasswordBeforeAccess,
-            ]
+            self.permission_classes = [IsOwner | IsAdminRole] + base
         else:
-            self.permission_classes = [
-                IsAuthenticated,
-                DjangoModelPermissions,
-                MustChangePasswordBeforeAccess,
-            ]
+            self.permission_classes = [IsAuthenticated] + base
         return super().get_permissions()
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
+    def get_queryset(self):
+        if self.action == "my_consumers":
+            return Consumer.objects.filter(created_by=self.request.user)
+        return super().get_queryset()
+
     @action(detail=False, methods=["get"])
     def my_consumers(self, request):
         """Get consumers created by the current user"""
-        consumers = Consumer.objects.filter(created_by=request.user)
-        serializer = ConsumerDetailSerializer(consumers, many=True)
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True)
+        # consumers = Consumer.objects.filter(created_by=request.user)
+        # serializer = ConsumerDetailSerializer(consumers, many=True)
         return Response(serializer.data)
 
 

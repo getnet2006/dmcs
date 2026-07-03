@@ -15,7 +15,9 @@ SECRET_KEY = config("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config("DEBUG", default=True)
-ALLOWED_HOSTS = []
+
+# set allowed hosts from environment variable, default to localhost
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost").split(",")
 
 AUTH_USER_MODEL = "account.User"
 
@@ -85,6 +87,7 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     "AUTH_HEADER_TYPES": ("Bearer",),
+    "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }
 
