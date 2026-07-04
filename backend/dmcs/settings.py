@@ -33,7 +33,8 @@ INSTALLED_APPS = [
     # Local apps
     "account",
     "documents",
-    "consumer",
+    "consumers",
+    "APICatalog",
     # Third-party apps
     "rest_framework",
     "corsheaders",

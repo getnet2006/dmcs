@@ -1,0 +1,108 @@
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+
+from .models import Consumer
+from .serializers import (
+    ConsumerSerializer,
+    ConsumerCreateSerializer,
+    ConsumerUpdateSerializer,
+    AddAPIsSerializer,
+    AddDocumentsSerializer,
+    ChangeStageSerializer,
+    ConsumerStageHistorySerializer,
+)
+from .permissions import (
+    IsAllowedToAddDocument,
+    IsAllowedToAddAPI,
+    IsAllowedToChangeStage,
+)
+from account.permissions import MustChangePasswordBeforeAccess
+
+
+class ConsumerViewSet(viewsets.ModelViewSet):
+    queryset = Consumer.objects.all()
+    permission_classes = [IsAuthenticated, MustChangePasswordBeforeAccess]
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return ConsumerCreateSerializer
+        elif self.action in ["update", "partial_update"]:
+            return ConsumerUpdateSerializer
+        return ConsumerSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+    # POST /consumers/{id}/add-apis/
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="add-apis",
+        permission_classes=[IsAllowedToAddAPI],
+    )
+    def add_apis(self, request, pk=None):
+        consumer = self.get_object()
+        serializer = AddAPIsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        apis = serializer.validated_data["apis"]
+
+        consumer.apis.add(*apis)
+
+        return Response(
+            ConsumerSerializer(consumer).data,
+            status=status.HTTP_200_OK,
+        )
+
+    # POST /consumers/{id}/add-documents/
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="add-documents",
+        permission_classes=[IsAllowedToAddDocument],
+    )
+    def add_documents(self, request, pk=None):
+        consumer = self.get_object()
+        serializer = AddDocumentsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        documents = serializer.validated_data["documents"]
+
+        consumer.documents.add(*documents)
+
+        return Response(
+            ConsumerSerializer(consumer).data,
+            status=status.HTTP_200_OK,
+        )
+
+    # POST /consumers/{id}/change-stage/
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="change-stage",
+        permission_classes=[IsAllowedToChangeStage],
+    )
+    def change_stage(self, request, pk=None):
+        consumer = self.get_object()
+        serializer = ChangeStageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        new_stage = serializer.validated_data["stage"]
+        note = serializer.validated_data.get("note", "")
+
+        try:
+            consumer.change_stage(new_stage, user=request.user, note=note)
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(
+            ConsumerSerializer(consumer).data,
+            status=status.HTTP_200_OK,
+        )
+
+    # GET /consumers/{id}/stage-history/
+    @action(detail=True, methods=["get"], url_path="stage-history")
+    def stage_history(self, request, pk=None):
+        consumer = self.get_object()
+        history = consumer.stage_history.all()
+        return Response(ConsumerStageHistorySerializer(history, many=True).data)
