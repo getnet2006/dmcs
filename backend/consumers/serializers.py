@@ -1,12 +1,25 @@
-# serializers.py
 from rest_framework import serializers
 from .models import Consumer, ConsumerStage, ConsumerStageHistory
 from APICatalog.models import APICatalog
 from documents.models import Document
 
 
+class APINestedSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = APICatalog
+        fields = ["id", "name"]
+
+
+class DocumentNestedSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Document
+        fields = ["id", "name"]
+
+
 class ConsumerSerializer(serializers.ModelSerializer):
     completion_percentage = serializers.ReadOnlyField()
+    apis = APINestedSerializer(many=True, read_only=True)
+    documents = DocumentNestedSerializer(many=True, read_only=True)
 
     class Meta:
         model = Consumer

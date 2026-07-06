@@ -55,6 +55,26 @@ class ConsumerViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
+    # DELETE /consumers/{id}/remove-apis/
+    @action(
+        detail=True,
+        methods=["delete"],
+        url_path="remove-apis",
+        permission_classes=[IsAllowedToAddAPI],
+    )
+    def remove_apis(self, request, pk=None):
+        consumer = self.get_object()
+        serializer = AddAPIsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        apis = serializer.validated_data["apis"]
+
+        consumer.apis.remove(*apis)
+
+        return Response(
+            ConsumerSerializer(consumer).data,
+            status=status.HTTP_200_OK,
+        )
+
     # POST /consumers/{id}/add-documents/
     @action(
         detail=True,
@@ -69,6 +89,26 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         documents = serializer.validated_data["documents"]
 
         consumer.documents.add(*documents)
+
+        return Response(
+            ConsumerSerializer(consumer).data,
+            status=status.HTTP_200_OK,
+        )
+
+    # DELETE /consumers/{id}/remove-documents/
+    @action(
+        detail=True,
+        methods=["delete"],
+        url_path="remove-documents",
+        permission_classes=[IsAllowedToAddDocument],
+    )
+    def remove_documents(self, request, pk=None):
+        consumer = self.get_object()
+        serializer = AddDocumentsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        documents = serializer.validated_data["documents"]
+
+        consumer.documents.remove(*documents)
 
         return Response(
             ConsumerSerializer(consumer).data,
