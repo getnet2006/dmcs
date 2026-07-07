@@ -3,7 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
-from .models import Consumer
+from .models import Consumer, ConsumerStage
 from .serializers import (
     ConsumerSerializer,
     ConsumerCreateSerializer,
@@ -146,3 +146,9 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         consumer = self.get_object()
         history = consumer.stage_history.all()
         return Response(ConsumerStageHistorySerializer(history, many=True).data)
+
+    # GET /consumers/stages/
+    @action(detail=False, methods=["get"], url_path="stages")
+    def stages(self, request):
+        data = [{"value": stage.value, "label": stage.label} for stage in ConsumerStage]
+        return Response(data)
