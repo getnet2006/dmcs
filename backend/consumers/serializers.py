@@ -2,12 +2,23 @@ from rest_framework import serializers
 from .models import Consumer, ConsumerStage, ConsumerStageHistory
 from APICatalog.models import APICatalog
 from documents.models import Document
+from account.models import User
 
 
 class APINestedSerializer(serializers.ModelSerializer):
     class Meta:
         model = APICatalog
         fields = ["id", "name"]
+
+
+class UserNestedSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["username"]
+
+    def to_representation(self, instance):
+        # Return the username instead of a dict with 'username' key
+        return instance.username
 
 
 class DocumentNestedSerializer(serializers.ModelSerializer):
@@ -22,6 +33,8 @@ class ConsumerSerializer(serializers.ModelSerializer):
     completion_percentage = serializers.ReadOnlyField()
     apis = APINestedSerializer(many=True, read_only=True)
     documents = DocumentNestedSerializer(many=True, read_only=True)
+    assigned_to = UserNestedSerializer(read_only=True)
+    created_by = UserNestedSerializer(read_only=True)
 
     class Meta:
         model = Consumer
@@ -55,7 +68,7 @@ class ConsumerCreateSerializer(serializers.ModelSerializer):
 class ConsumerUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Consumer
-        fields = ["name", "consumer_type", "email", "phone"]
+        fields = ["name", "consumer_type", "email", "phone", "assigned_to"]
 
 
 class AddAPIsSerializer(serializers.Serializer):

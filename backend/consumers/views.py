@@ -48,7 +48,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["post"],
         url_path="add-apis",
-        permission_classes=[IsAllowedToAddAPI, IsAssignedToConsumer],
+        permission_classes=[IsAllowedToAddAPI],
     )
     def add_apis(self, request, pk=None):
         consumer = self.get_object()
@@ -68,7 +68,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["delete"],
         url_path="remove-apis",
-        permission_classes=[IsAllowedToAddAPI, IsAssignedToConsumer],
+        permission_classes=[IsAllowedToAddAPI],
     )
     def remove_apis(self, request, pk=None):
         consumer = self.get_object()
@@ -88,7 +88,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["post"],
         url_path="add-documents",
-        permission_classes=[IsAllowedToAddDocument, IsAssignedToConsumer],
+        permission_classes=[IsAllowedToAddDocument],
     )
     def add_documents(self, request, pk=None):
         consumer = self.get_object()
@@ -128,7 +128,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["post"],
         url_path="change-stage",
-        permission_classes=[IsAllowedToChangeStage, IsAssignedToConsumer],
+        permission_classes=[IsAllowedToChangeStage],
     )
     def change_stage(self, request, pk=None):
         consumer = self.get_object()
@@ -148,25 +148,12 @@ class ConsumerViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
-    # GET /consumers/{id}/stage-history/
-    @action(detail=True, methods=["get"], url_path="stage-history")
-    def stage_history(self, request, pk=None):
-        consumer = self.get_object()
-        history = consumer.stage_history.all()
-        return Response(ConsumerStageHistorySerializer(history, many=True).data)
-
-    # GET /consumers/stages/
-    @action(detail=False, methods=["get"], url_path="stages")
-    def stages(self, request):
-        data = [{"value": stage.value, "label": stage.label} for stage in ConsumerStage]
-        return Response(data)
-
     # PATCH /consumers/{id}/update-stage-note/
     @action(
         detail=True,
         methods=["patch"],
         url_path="update-stage-note",
-        permission_classes=[IsAllowedToChangeStage, IsAssignedToConsumer],
+        permission_classes=[IsAllowedToChangeStage],
     )
     def update_stage_note(self, request, pk=None):
         consumer = self.get_object()
@@ -184,3 +171,16 @@ class ConsumerViewSet(viewsets.ModelViewSet):
             ConsumerStageHistorySerializer(updated_entry).data,
             status=status.HTTP_200_OK,
         )
+
+    # GET /consumers/{id}/stage-history/
+    @action(detail=True, methods=["get"], url_path="stage-history")
+    def stage_history(self, request, pk=None):
+        consumer = self.get_object()
+        history = consumer.stage_history.all()
+        return Response(ConsumerStageHistorySerializer(history, many=True).data)
+
+    # GET /consumers/stages/
+    @action(detail=False, methods=["get"], url_path="stages")
+    def stages(self, request):
+        data = [{"value": stage.value, "label": stage.label} for stage in ConsumerStage]
+        return Response(data)

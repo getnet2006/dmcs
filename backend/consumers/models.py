@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-
+from django.db.models import Q
 from APICatalog.models import APICatalog
 from documents.models import Document
 
@@ -150,6 +150,7 @@ class ConsumerStageHistory(models.Model):
 
     class Meta:
         ordering = ["-changed_at"]
+        db_table = "ConsumerStageHistory"
 
     def __str__(self):
         return f"{self.consumer}: {self.from_stage} → {self.to_stage}"
