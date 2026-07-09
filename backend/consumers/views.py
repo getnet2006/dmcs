@@ -12,11 +12,13 @@ from .serializers import (
     AddDocumentsSerializer,
     ChangeStageSerializer,
     ConsumerStageHistorySerializer,
+    UpdateStageNoteSerializer,
 )
 from .permissions import (
     IsAllowedToAddDocument,
     IsAllowedToAddAPI,
     IsAllowedToChangeStage,
+    IsAssignedToConsumer,
 )
 from account.permissions import MustChangePasswordBeforeAccess
 
@@ -33,14 +35,20 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         return ConsumerSerializer
 
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        assigned_to = serializer.validated_data.get("assigned_to")
+        if assigned_to is None:
+            assigned_to = self.request.user
+        consumer = serializer.save(
+            created_by=self.request.user, assigned_to=assigned_to
+        )
+        consumer.register_initial_stage(user=self.request.user)
 
     # POST /consumers/{id}/add-apis/
     @action(
         detail=True,
         methods=["post"],
         url_path="add-apis",
-        permission_classes=[IsAllowedToAddAPI],
+        permission_classes=[IsAllowedToAddAPI, IsAssignedToConsumer],
     )
     def add_apis(self, request, pk=None):
         consumer = self.get_object()
@@ -60,7 +68,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["delete"],
         url_path="remove-apis",
-        permission_classes=[IsAllowedToAddAPI],
+        permission_classes=[IsAllowedToAddAPI, IsAssignedToConsumer],
     )
     def remove_apis(self, request, pk=None):
         consumer = self.get_object()
@@ -80,7 +88,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["post"],
         url_path="add-documents",
-        permission_classes=[IsAllowedToAddDocument],
+        permission_classes=[IsAllowedToAddDocument, IsAssignedToConsumer],
     )
     def add_documents(self, request, pk=None):
         consumer = self.get_object()
@@ -120,7 +128,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         detail=True,
         methods=["post"],
         url_path="change-stage",
-        permission_classes=[IsAllowedToChangeStage],
+        permission_classes=[IsAllowedToChangeStage, IsAssignedToConsumer],
     )
     def change_stage(self, request, pk=None):
         consumer = self.get_object()
@@ -128,7 +136,7 @@ class ConsumerViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
 
         new_stage = serializer.validated_data["stage"]
-        note = serializer.validated_data.get("note", "")
+        note = " ".join(new_stage.split("_")) + " stage set"
 
         try:
             consumer.change_stage(new_stage, user=request.user, note=note)
@@ -152,3 +160,27 @@ class ConsumerViewSet(viewsets.ModelViewSet):
     def stages(self, request):
         data = [{"value": stage.value, "label": stage.label} for stage in ConsumerStage]
         return Response(data)
+
+    # PATCH /consumers/{id}/update-stage-note/
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="update-stage-note",
+        permission_classes=[IsAllowedToChangeStage, IsAssignedToConsumer],
+    )
+    def update_stage_note(self, request, pk=None):
+        consumer = self.get_object()
+        serializer = UpdateStageNoteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            updated_entry = consumer.update_latest_stage_note(
+                serializer.validated_data["note"]
+            )
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(
+            ConsumerStageHistorySerializer(updated_entry).data,
+            status=status.HTTP_200_OK,
+        )

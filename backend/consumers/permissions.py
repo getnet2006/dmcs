@@ -26,3 +26,8 @@ class IsAllowedToChangeStage(permissions.BasePermission):
         if not request.user.is_authenticated:
             return False
         return request.user.has_perm("consumers.change_consumer_stage")
+
+
+class IsAssignedToConsumer(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.assigned_to == request.user

@@ -11,6 +11,8 @@ class APINestedSerializer(serializers.ModelSerializer):
 
 
 class DocumentNestedSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="pk", read_only=True)
+
     class Meta:
         model = Document
         fields = ["id", "name"]
@@ -30,6 +32,7 @@ class ConsumerSerializer(serializers.ModelSerializer):
             "email",
             "phone",
             "created_by",
+            "assigned_to",
             "created_at",
             "updated_at",
             "current_stage",
@@ -45,7 +48,7 @@ class ConsumerCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Consumer
-        fields = ["name", "consumer_type", "email", "phone"]
+        fields = ["name", "consumer_type", "email", "phone", "assigned_to"]
 
 
 # serializers for updating the consumer's limited fields (name, email, phone & consumer_type)
@@ -78,3 +81,11 @@ class ConsumerStageHistorySerializer(serializers.ModelSerializer):
     class Meta:
         model = ConsumerStageHistory
         fields = ["id", "from_stage", "to_stage", "changed_by", "changed_at", "note"]
+
+
+class UpdateStageNoteSerializer(serializers.ModelSerializer):
+    note = serializers.CharField(required=True, allow_blank=False)
+
+    class Meta:
+        model = ConsumerStageHistory
+        fields = ["note"]
